@@ -4,42 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--
-  SABATES VERMELLES · 25N · Institut Tecnològic de Barcelona (ITB)
+  Sabates vermelles · 25N · Institut Tecnològic de Barcelona (ITB)
 
-  Estructura del projecte (cada fitxer fa UNA sola feina):
-    index.html  → l'ESTRUCTURA: quins blocs hi ha a la pàgina (HTML semàntic)
-    estils.css  → l'ASPECTE: colors, tipografia i disposició
-    dades.js    → les DADES: les frases i la configuració
-    app.js      → el COMPORTAMENT: filtrar, pintar la graella, obrir el detall
+  El projecte està separat en fitxers, i cadascun fa una sola feina:
+    index.html   l'estructura: quins blocs hi ha a la pàgina
+    estils.css   l'aspecte: colors, tipografia i com es col·loca tot
+    dades.js     les dades: les frases i la configuració
+    app.js       el comportament: filtrar, pintar el mur, obrir cada frase
 
-  Per què separar-ho? Perquè puguem canviar d'on venen les frases (dades.js)
-  sense tocar res més. Això és «separació de responsabilitats».
+  Ho separem perquè així podem canviar d'on venen les frases (dades.js) sense
+  tocar res més. A classe en diem «separació de responsabilitats».
 -->
 <title>Sabates vermelles ITB</title>
 <meta name="description" content="Mur de frases de l'alumnat de l'ITB per al 25N, vinculat al curtmetratge de les sabates vermelles.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Dues tipografies, dos <link> separats: si una falla, l'altra continua carregant -->
+<!-- Són dues tipografies amb dos <link> separats: si una falla, l'altra continua carregant -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800&display=swap">
-<!-- «?v=17» és un número de versió: si canvies estils.css, puja'l (v=18…) i tots els
-     navegadors el tornen a baixar en lloc de fer servir la còpia antiga que tenen guardada (caché). -->
+<!-- El «?v=17» és un número de versió. Si canvies estils.css, puja'l (v=18...) i tots
+     els navegadors el tornaran a baixar, en lloc de fer servir la còpia antiga que
+     tenen guardada (la caché). -->
 <link rel="stylesheet" href="estils.css?v=17">
-<!-- Icona de la pestanya del navegador i de la pantalla d'inici del mòbil -->
+<!-- La icona de la pestanya del navegador i la de la pantalla d'inici del mòbil -->
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- PWA: el manifest diu al navegador com es veu i es comporta la web instal·lada
-     (nom, icones, colors); theme-color pinta la barra del navegador al mòbil. -->
+<!-- PWA: el manifest explica al navegador com s'ha de veure i comportar la web quan
+     s'instal·la (nom, icones, colors). El theme-color pinta la barra del navegador al mòbil. -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#B1122B">
 </head>
 <body>
 
 <!--
-  Aquest petit script va AQUÍ, al principi, i no dins d'app.js, a propòsit.
-  Si esperem a app.js (que carrega al final i amb «defer»), la pàgina ja s'ha
-  pintat amb el tema del sistema i veuríem un parpelleig clar → fosc per a qui
-  va triar el fosc. Aquí s'executa abans de pintar res.
+  Aquest script petit és aquí dalt, i no a app.js, a propòsit. Si esperéssim a
+  app.js (que carrega al final i amb «defer»), la pàgina ja s'hauria pintat amb el
+  tema del sistema i qui va triar el fosc veuria un parpelleig de clar a fosc.
+  Aquí s'executa abans que es pinti res.
   La clau de localStorage ha de ser la mateixa que CLAU_TEMA d'app.js.
 -->
 <script>
@@ -55,11 +56,12 @@
 
 <div class="pagina">
 
-  <!-- ============ CAPÇALERA ============ -->
+  <!-- Capçalera -->
   <header class="capcalera">
-    <!-- Interruptor de tema: un sol botó amb icona (sol / lluna).
-         Els SVG són decoratius (aria-hidden); el nom accessible el posa app.js a aria-label.
-         Quin dels dos es veu ho decideix el CSS segons data-actual. -->
+    <!-- Botó del tema: un de sol amb icona (sol i lluna).
+         Les icones són decoratives (aria-hidden) i el nom que llegeixen els lectors de
+         pantalla el posa app.js a l'aria-label. Quina de les dues es veu ho decideix
+         el CSS segons data-actual. -->
     <button type="button" id="tema" class="tema" aria-label="Canvia el tema de color">
       <svg class="tema__icona tema__icona--sol" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <circle cx="12" cy="12" r="4"/>
@@ -80,7 +82,7 @@
       </p>
       <a class="boto" href="#mur">Llegir les frases</a>
     </div>
-    <!-- Decoratiu: aria-hidden perquè un lector de pantalla no el llegeixi -->
+    <!-- Decoratiu: amb aria-hidden perquè el lector de pantalla no el llegeixi -->
     <div class="capcalera__sabates" aria-hidden="true">
       <img class="sabata sabata--gran" src="sabata.webp" alt="" width="440" height="232">
       <img class="sabata sabata--gran" src="sabata.webp" alt="" width="440" height="232">
@@ -89,10 +91,10 @@
 
   <main class="principal">
 
-    <!-- ============ COM PARTICIPAR ============ -->
+    <!-- Com participar -->
     <section aria-labelledby="titol-passos">
       <h2 id="titol-passos">Com participar</h2>
-      <!-- <ol> (llista ordenada) perquè aquí l'ordre SÍ importa: primer el curt, després la frase -->
+      <!-- Fem servir <ol>, una llista ordenada, perquè aquí l'ordre sí que importa: primer el curt i després la frase -->
       <ol class="passos">
         <li class="pas">
           <h3>Mira el curtmetratge</h3>
@@ -102,8 +104,8 @@
         <li class="pas">
           <h3>Escriu la teva frase</h3>
           <p>Omple el formulari amb el teu nom, la teva etapa educativa i una frase.</p>
-          <!-- Botó + QR. El QR és per a quan la web es PROJECTA en una pantalla: qui té el mòbil a la mà
-               l'escaneja i contesta sense escriure cap adreça. Al mòbil s'amaga (ja tens el botó). -->
+          <!-- Botó i QR. El QR és per quan la web es projecta en una pantalla: qui té el mòbil a la mà
+               l'escaneja i contesta sense haver d'escriure cap adreça. Als mòbils s'amaga (ja tenen el botó). -->
           <div class="pas__accio">
             <a id="enllac-formulari" class="boto" target="_blank" rel="noopener">Obrir el formulari</a>
             <figure class="qr">
@@ -119,24 +121,24 @@
       </ol>
     </section>
 
-    <!-- ============ EL MUR DE FRASES ============ -->
+    <!-- El mur de frases -->
     <section id="mur" aria-labelledby="titol-mur">
       <div class="mur__capcalera">
         <h2 id="titol-mur">El mur de frases</h2>
-        <!-- aria-live: quan canvia el filtre, el lector de pantalla anuncia el nou recompte -->
+        <!-- Amb aria-live, quan canvia el filtre el lector de pantalla anuncia el recompte nou -->
         <p id="recompte" class="recompte" aria-live="polite"></p>
       </div>
 
       <!--
-        CARRUSEL: una fila horitzontal de frases en ordre ALEATORI que avança sola.
-        És un <div> amb desplaçament horitzontal (scroll-snap en CSS); app.js hi
-        crea les diapositives i el fa avançar. tabindex="0" perquè qui navega
-        amb teclat pugui enfocar-lo i moure'l amb les fletxes.
+        Carrusel: una fila horitzontal de frases en ordre aleatori que avança sola.
+        És un <div> amb desplaçament horitzontal (scroll-snap al CSS), i app.js hi crea
+        les diapositives i el fa avançar. Té tabindex="0" perquè qui navega amb el
+        teclat el pugui enfocar i moure'l amb les fletxes.
       -->
       <div id="carrusel" class="carrusel" role="region" tabindex="0"
            aria-label="Frases de l'alumnat, en ordre aleatori"></div>
 
-      <!-- Els botons de filtre els crea app.js a partir de les etapes que hi ha a les dades -->
+      <!-- Els botons del filtre els crea app.js a partir de les etapes que hi ha a les dades -->
       <div id="filtres" class="filtres" role="group" aria-label="Filtra per etapa educativa"></div>
 
       <!-- Les caselles (una per frase) també les crea app.js -->
@@ -144,7 +146,7 @@
       <p id="buit" class="buit" hidden>Encara no hi ha frases per mostrar.</p>
     </section>
 
-    <!-- ============ AJUDA ============ -->
+    <!-- Ajuda -->
     <section class="ajuda" aria-labelledby="titol-ajuda">
       <h2 id="titol-ajuda">Si necessites ajuda</h2>
       <p>Si tu o algú del teu entorn pateix violència masclista, hi ha persones que t'escoltaran.</p>
@@ -167,9 +169,11 @@
   </main>
 
   <footer class="peu">
-    <!-- Crèdits: el nom és un enllaç al web de l'autor/a; les icones porten a xarxes o a la pàgina del projecte.
-         Les icones són SVG en línia (cap llibreria externa): no depenen de la xarxa i hereten el color del text.
-         Cada enllaç que només té icona necessita aria-label: és el «nom» que llegeix un lector de pantalla. -->
+    <!-- Crèdits. El nom és un enllaç al web de l'autor o autora, i les icones porten a les xarxes
+         o a la pàgina del projecte.
+         Les icones són SVG dins del mateix HTML (sense llibreries externes): no depenen de la
+         xarxa i agafen el color del text.
+         Un enllaç que només té icona necessita aria-label, que és el nom que llegeix un lector de pantalla. -->
     <div class="peu__text">
       <h2 class="peu__titol">Crèdits i agraïments</h2>
       <p>
@@ -184,7 +188,7 @@
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
         </a>
       </p>
-      <!-- Enllaç al vídeo ORIGINAL: l'autor demana que es difongui des del seu canal (no re-pujat) perquè consti l'equip artístic i tècnic. -->
+      <!-- Enllaç al vídeo original. L'autor demana que es difongui des del seu canal, sense re-pujar-lo, perquè consti l'equip artístic i tècnic. -->
       <p>
         Curtmetratge original:
         <a href="https://youtu.be/n_5vaz1dehQ" target="_blank" rel="noopener">veure'l a YouTube</a>
@@ -195,14 +199,14 @@
       <p>La il·lustració de la sabata està creada amb eines d'IA generativa.</p>
       <p>Projecte de l'Institut Tecnològic de Barcelona (ITB) per al 25N.</p>
     </div>
-    <!-- Logo de l'ITB a la dreta del peu. És una imatge amb significat (la marca), per això té alt i no alt="". -->
+    <!-- El logo de l'ITB, a la dreta del peu. És una imatge amb significat (la marca), per això té alt i no alt="". -->
     <img class="peu__logo" src="logo-itb.svg" alt="Logotip de l'Institut Tecnològic de Barcelona" width="1200" height="569">
   </footer>
 </div>
 
 <!--
-  <dialog> és un element NATIU d'HTML: el navegador ja gestiona el fons fosc,
-  el focus i la tecla Esc. Fer-ho a mà amb <div> costaria molt més codi.
+  <dialog> és un element natiu d'HTML: el navegador ja s'encarrega del fons fosc, del
+  focus i de la tecla Esc. Fer-ho a mà amb un <div> costaria molt més codi.
 -->
 <dialog id="detall" class="detall" aria-labelledby="detall-nom">
   <div class="detall__cos">
@@ -222,9 +226,9 @@
 </dialog>
 
 <!--
-  Segon <dialog>: el reproductor del curt. Dins hi ha un <iframe> (una «finestreta»
-  cap a una altra pàgina) que només es carrega quan l'obrim. Així no es descarrega
-  el vídeo si ningú el vol veure, i en tancar el buidem perquè s'aturi el so.
+  El segon <dialog> és el reproductor del curt. Dins hi ha un <iframe>, una finestreta cap a
+  una altra pàgina, que només es carrega quan l'obrim. Així no es descarrega el vídeo si ningú
+  el vol veure, i en tancar-lo el buidem perquè s'aturi el so.
 -->
 <dialog id="video" class="video" aria-labelledby="video-titol">
   <div class="video__cap">
@@ -237,8 +241,8 @@
   <p class="video__peu">Si no es veu bé, <a id="video-extern" target="_blank" rel="noopener">obre'l en una pestanya nova</a>.</p>
 </dialog>
 
-<!-- «defer»: el navegador descarrega els scripts mentre llegeix l'HTML i els executa
-     en ordre quan ja existeix tot el DOM. L'ordre importa: app.js necessita dades.js. -->
+<!-- Amb «defer», el navegador baixa els scripts mentre llegeix l'HTML i els executa en ordre quan
+     ja existeix tot el DOM. L'ordre importa: app.js necessita dades.js. -->
 <script src="dades.js?v=17" defer></script>
 <script src="app.js?v=17" defer></script>
 </body>

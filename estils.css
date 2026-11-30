@@ -1,38 +1,36 @@
-/* =====================================================================
-   estils.css · Sabates vermelles
+/* estils.css · Sabates vermelles
 
-   Ordre del fitxer:
-     1. Tokens      → colors i tipografies definits UNA vegada (variables CSS)
-     2. Base        → regles generals
-     3. Components  → capçalera, passos, filtres, graella, detall, ajuda
+   El fitxer va en aquest ordre:
+     1. Variables: els colors i les tipografies, definits una sola vegada
+     2. Base: les regles generals
+     3. Components: capçalera, passos, filtres, mur, finestres, ajuda i peu
 
-   Concepte de disseny: el mur és un tros de paviment (com la plaça on es
-   col·loquen les sabates en els homenatges). Cada frase és una llosa.
-   El vermell només el fan servir les sabates i les accions: així destaca.
-   ===================================================================== */
+   La idea de disseny és que el mur sigui un tros de paviment, com la plaça on es
+   posen les sabates en els homenatges, i que cada frase sigui una llosa. El vermell
+   només el fan servir les sabates i les accions, perquè així destaca. */
 
 
-/* 1. TOKENS ----------------------------------------------------------
-   Per què variables? Si demà vols un altre vermell, el canvies en UN lloc
-   i tota la pàgina s'actualitza. */
+/* 1. Variables
+   Fem servir variables perquè, si demà vols un altre vermell, el canvies en un sol lloc
+   i s'actualitza tota la pàgina. */
 :root {
   --paviment: #E6E3DF;     /* fons de la pàgina */
-  --llosa: #F1EFEC;        /* fons de caselles i quadres */
+  --llosa: #F1EFEC;        /* fons de les caselles i dels quadres */
   --junta: #C4BFBA;        /* vores fines */
   --tinta: #1E1A1B;        /* text principal */
   --tinta-suau: #5A5154;   /* text secundari */
-  --roig: #B1122B;         /* accent: sabates i botons */
-  --roig-fosc: #8E0C21;    /* accent en hover */
+  --roig: #B1122B;         /* color d'accent: sabates i botons */
+  --roig-fosc: #8E0C21;    /* l'accent quan hi passes per sobre */
   --sobre-roig: #FFFFFF;   /* text sobre fons vermell */
 
   --font-titol: "Big Shoulders Stencil Display", "Arial Narrow", Impact, sans-serif;
   --font-text: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-/* Mode fosc. Es repeteix en dos blocs perquè CSS pur no permet reutilitzar:
-   - el primer segueix la preferència del sistema operatiu,
-   - el segon respon al commutador manual de la pàgina (data-theme="dark").
-   Només redefinim les VARIABLES; cap component té colors escrits a mà. */
+/* Mode fosc. Es repeteix en dos blocs perquè el CSS pur no permet reutilitzar-ne un:
+   el primer segueix el que tingui triat el sistema operatiu i el segon respon al
+   botó de la pàgina (data-theme="dark"). Només canviem les variables; cap
+   component té colors escrits a mà. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --paviment: #171415;
@@ -59,11 +57,11 @@
 }
 
 
-/* 2. BASE ------------------------------------------------------------ */
+/* 2. Base */
 *, *::before, *::after { box-sizing: border-box; }
 
-/* L'atribut HTML «hidden» ha de guanyar sempre, encara que un component
-   tingui el seu propi display (flex, grid…). */
+/* L'atribut «hidden» ha de guanyar sempre, encara que un component tingui el seu
+   propi display (flex, grid...). */
 [hidden] { display: none !important; }
 
 body {
@@ -71,8 +69,8 @@ body {
   background: var(--paviment);
   color: var(--tinta);
   font: 1.0625rem/1.55 var(--font-text);
-  /* Marge lateral mínim de 16px; en mòbils amb osques o barres laterals
-     env(safe-area-inset-*) l'amplia automàticament. */
+  /* Un marge lateral mínim de 16px. En mòbils amb osques o barres laterals,
+     env(safe-area-inset-*) l'amplia sol. */
   padding-block: 0 3rem;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -83,11 +81,11 @@ h2 { margin: 0; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.15; }
 p { margin: 0 0 1rem; }
 svg { display: block; }
 
-/* Focus visible: imprescindible per a qui navega amb teclat */
+/* El focus visible és imprescindible per a qui navega amb el teclat */
 :focus-visible { outline: 3px solid var(--roig); outline-offset: 3px; }
 
-/* Contenidor central. Fem servir flex + gap en lloc de marges a cada bloc:
-   l'espai entre seccions es defineix en un sol lloc. */
+/* El contenidor central. Fem servir flex + gap en lloc de posar marges a cada bloc:
+   així l'espai entre seccions es defineix en un sol lloc. */
 .pagina,
 .principal {
   display: flex;
@@ -105,20 +103,20 @@ svg { display: block; }
   color: var(--roig);
 }
 
-/* La sabata és una imatge (sabata.webp, amb fons transparent), així que
-   funciona igual en tema clar i fosc. «display:block» treu el petit buit
-   que una imatge en línia deixa sota seu; «height:auto» manté la proporció. */
+/* La sabata és una imatge (sabata.webp, amb fons transparent), i per això es veu igual
+   en tema clar i fosc. display:block treu el petit buit que una imatge en línia deixa a
+   sota, i height:auto manté la proporció. */
 .sabata { display: block; max-width: 100%; height: auto; }
 
 
-/* 3. COMPONENTS ------------------------------------------------------ */
+/* 3. Components */
 
-/* --- Botons --- */
+/* Botons */
 .boto {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;                 /* àrea tàctil còmoda en mòbil */
+  min-height: 2.75rem;                 /* una zona tàctil còmoda al mòbil */
   padding: 0.6rem 1.1rem;
   font: 700 1rem var(--font-text);
   color: var(--sobre-roig);
@@ -132,13 +130,14 @@ svg { display: block; }
 .boto--secundari { background: transparent; color: var(--tinta); border-color: var(--tinta); }
 .boto--secundari:hover { background: var(--tinta); border-color: var(--tinta); color: var(--paviment); }
 .boto[disabled] { opacity: 0.4; cursor: default; pointer-events: none; }
-/* Un enllaç sense href (encara sense configurar a dades.js) es veu desactivat */
+/* Un enllaç sense href (encara no configurat a dades.js) es veu desactivat */
 .boto[aria-disabled="true"] { opacity: 0.45; cursor: default; pointer-events: none; }
 
-/* --- Interruptor de tema (sol / lluna) ---
-   Un botó rodó FIXAT a la vora dreta de la finestra (position: fixed): no ocupa
-   cap fila de la capçalera, així el contingut puja, i sempre és a mà.
-   La icona que es veu és la de l'acció: de dia veus la lluna (→ fosc) i de nit el sol (→ clar). */
+/* Botó del tema (sol i lluna)
+   És un botó rodó fixat a la vora dreta de la finestra (position: fixed). No ocupa cap
+   fila de la capçalera, així el contingut puja, i sempre és a mà.
+   La icona que es veu és la de l'acció: de dia veus la lluna (per passar a fosc) i de
+   nit el sol (per passar a clar). */
 .tema {
   position: fixed;
   top: 0.75rem;
@@ -157,22 +156,22 @@ svg { display: block; }
 }
 .tema:hover { background: var(--llosa); }
 .tema__icona { width: 1.35rem; height: 1.35rem; }
-/* Per defecte (sense JS encara) es veu la lluna; data-actual="dark" mostra el sol */
+/* Per defecte, abans que arribi el JS, es veu la lluna; amb data-actual="dark" es veu el sol */
 .tema__icona--sol { display: none; }
 .tema[data-actual="dark"] .tema__icona--sol { display: block; }
 .tema[data-actual="dark"] .tema__icona--lluna { display: none; }
 
-/* --- Capçalera --- */
+/* Capçalera */
 .capcalera {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 0.75rem 2rem;                    /* files: 0.75rem (abans 2rem) · columnes: 2rem */
+  gap: 0.75rem 2rem;                    /* files: 0.75rem · columnes: 2rem */
   align-items: center;
-  padding-block: clamp(0.25rem, 1vw, 0.75rem) 0;   /* farciment de dalt: abans fins a 4.5rem */
+  padding-block: clamp(0.25rem, 1vw, 0.75rem) 0;   /* farciment de dalt */
 }
 @media (max-width: 760px) {
-  .capcalera { grid-template-columns: minmax(0, 1fr); row-gap: 1.5rem; }   /* al mòbil, text i sabates una sota l'altra */
-  /* El botó del tema flota a la dreta: deixem-li lloc perquè no tapi la primera línia */
+  .capcalera { grid-template-columns: minmax(0, 1fr); row-gap: 1.5rem; }   /* al mòbil, el text i les sabates una sota l'altra */
+  /* El botó del tema flota a la dreta: li deixem lloc perquè no tapi la primera línia */
   .capcalera .etiqueta { padding-right: 3.25rem; }
 }
 .capcalera h1 {
@@ -186,7 +185,7 @@ svg { display: block; }
 }
 .entradeta { max-width: 38rem; font-size: 1.15rem; margin-bottom: 1.5rem; }
 
-/* Les dues sabates reposen sobre una línia: el terra */
+/* Les dues sabates reposen sobre una línia, que fa de terra */
 .capcalera__sabates {
   display: flex;
   align-items: flex-end;
@@ -197,7 +196,7 @@ svg { display: block; }
 }
 .sabata--gran { width: 46%; max-width: 15rem; }
 
-/* --- Com participar --- */
+/* Com participar */
 .passos {
   list-style: none;
   margin: 1.25rem 0 0;
@@ -205,7 +204,7 @@ svg { display: block; }
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: 1.5rem;
-  counter-reset: pas;                  /* comptador CSS: no cal escriure els números a mà */
+  counter-reset: pas;                  /* un comptador del CSS: així no cal escriure els números a mà */
 }
 .pas {
   display: flex;
@@ -229,20 +228,22 @@ svg { display: block; }
 .pas p { margin: 0 0 0.5rem; color: var(--tinta-suau); }
 .pas .boto { margin-top: auto; }
 
-/* Botó + QR en una fila, alineats pel BAIX: així el botó del pas 2 queda a la mateixa
-   altura que el del pas 1 i el QR «penja» a la seva dreta. Si no hi caben, el QR baixa (flex-wrap). */
+/* El botó i el QR en una fila, alineats pel baix. Així el botó del pas 2 queda a la
+   mateixa altura que el del pas 1 i el QR queda penjat a la seva dreta. Si no hi caben,
+   el QR baixa (flex-wrap). */
 .pas__accio { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem; margin-top: auto; }
 .pas__accio .boto { margin-top: 0; }
 .qr { display: grid; gap: 0.3rem; margin: 0; }
-/* El QR SEMPRE negre sobre blanc (el fons blanc és part del dibuix: és la «zona de silenci»
-   que necessiten els lectors, també en tema fosc). 6.5rem = discret però escanejable des d'una
-   pantalla projectada; si vols canviar-ne la mida, només toques aquesta línia. */
+/* El QR sempre és negre sobre blanc. El fons blanc forma part del dibuix: és la «zona
+   de silenci» que necessiten els lectors, també en tema fosc. Amb 6.5rem és discret
+   però es pot escanejar des d'una pantalla projectada; si el vols més gran o més petit,
+   només cal tocar aquesta línia. */
 .qr img { display: block; width: 6.5rem; height: 6.5rem; border-radius: 2px; }
 .qr figcaption { max-width: 6.5rem; font-size: 0.75rem; line-height: 1.25; color: var(--tinta-suau); }
-/* Al mòbil el QR no serveix (ja ets al mòbil): l'amaguem */
+/* Al mòbil el QR no serveix (ja hi ets): l'amaguem */
 @media (max-width: 760px) { .qr { display: none; } }
 
-/* --- El mur --- */
+/* El mur */
 .mur__capcalera {
   display: flex;
   flex-wrap: wrap;
@@ -265,12 +266,12 @@ svg { display: block; }
   cursor: pointer;
 }
 .filtre:hover { border-color: var(--tinta); }
-/* Estil lligat a l'atribut ARIA: una sola font de veritat per a l'estat visual i el d'accessibilitat */
+/* L'estil depèn de l'atribut ARIA, així l'estat visual i el d'accessibilitat són el mateix */
 .filtre[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--paviment); }
 .filtre__n { margin-left: 0.4rem; font-weight: 400; font-variant-numeric: tabular-nums; opacity: 0.75; }
 
-/* Graella: «auto-fill + minmax» fa que el nombre de columnes s'adapti
-   sol a l'amplada. Cap @media necessari. */
+/* Graella: amb «auto-fill + minmax» el nombre de columnes s'adapta sol a l'amplada.
+   No cal cap @media. */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
@@ -293,12 +294,12 @@ svg { display: block; }
 .tessella:hover { border-color: var(--roig); }
 .tessella__sabata {
   width: 100%;
-  /* --gir el posa app.js per a cada casella: cada sabata queda lleugerament torçada */
+  /* --gir el posa app.js a cada casella, i així cada sabata queda una mica torçada */
   rotate: var(--gir, 0deg);
   transition: rotate 0.2s ease, translate 0.2s ease;
 }
 .tessella:hover .tessella__sabata { rotate: 0deg; translate: 0 -3px; }
-.sabata.girada { scale: -1 1; }        /* reflex horitzontal: dona sensació de parell */
+.sabata.girada { scale: -1 1; }        /* un reflex horitzontal, que dona sensació de parell */
 .tessella__nom { font-weight: 700; overflow-wrap: anywhere; }
 .tessella__etapa {
   font-size: 0.75rem;
@@ -308,12 +309,12 @@ svg { display: block; }
 }
 .buit { margin: 1rem 0 0; color: var(--tinta-suau); }
 
-/* --- Carrusel de frases (entre el títol del mur i els filtres) ---
-   Com funciona sense JavaScript: la pista és un flex amb overflow-x. Amb
-   «scroll-snap» cada diapositiva s'atura alineada a l'esquerra en lloc de
-   quedar a mig camí. El JS només hi afegeix l'avanç automàtic. */
+/* Carrusel de frases (entre el títol del mur i els filtres)
+   Funciona fins i tot sense JavaScript: la pista és un flex amb overflow-x, i amb
+   scroll-snap cada diapositiva s'atura alineada a l'esquerra en lloc de quedar a mig
+   camí. El JS només hi afegeix l'avanç automàtic. */
 .carrusel {
-  --sep: 0.25rem;                  /* separació entre quadres (una sola veritat: la fan servir el gap i l'amplada) */
+  --sep: 0.25rem;                  /* la separació entre quadres; la fan servir el gap i l'amplada, i així només es defineix aquí */
   display: flex;
   gap: var(--sep);
   margin-top: 1.25rem;
@@ -321,14 +322,14 @@ svg { display: block; }
   scroll-snap-type: x mandatory;
   scrollbar-width: none;           /* amaga la barra (Firefox) */
 }
-.carrusel::-webkit-scrollbar { display: none; }   /* amaga la barra (Chrome, Safari) */
+.carrusel::-webkit-scrollbar { display: none; }   /* amaga la barra (Chrome i Safari) */
 .carrusel:empty { display: none; }
 .diapositiva {
-  /* Targetes SENCERES: 3 per fila. Restem les 2 separacions i repartim a parts iguals,
-     així mai en queda una de tallada a la vora (calc fa la mateixa feina que a mà). */
+  /* Targetes senceres, 3 per fila. Restem les 2 separacions i repartim a parts iguals,
+     així mai n'hi ha una de tallada a la vora (calc ho fa com ho faríem a mà). */
   flex: 0 0 calc((100% - 2 * var(--sep)) / 3);
   min-width: 0;
-  margin: 0;                       /* <figure> porta de sèrie 40px de marge a cada costat: era la «separació» gran */
+  margin: 0;                       /* <figure> porta de sèrie 40px de marge a cada costat, i això feia una separació massa gran */
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
@@ -350,12 +351,12 @@ svg { display: block; }
   background: var(--roig);
   border-radius: 2px;
 }
-/* Alçada de la frase FIXA: totes les caixes fan el mateix, curtes o llargues.
-   - --linies = quantes línies de text hi caben. 3 és el que ocupa una frase com
-     «Saps identificar en el teu dia a dia tots els tipus de violència de la piràmide…?»
-     (mesurat amb la tipografia real). En pantalles on la caixa és més estreta en cal 4.
-   - line-clamp talla el text que sobra i hi posa «…» (només en visual: el text sencer
-     continua al DOM, i es pot llegir sencer clicant la frase al mur de sota).
+/* Alçada fixa per a la frase: totes les caixes fan el mateix, tant si són curtes com llargues.
+   - --linies és quantes línies de text hi caben. Són 3 per a una frase com «Saps identificar
+     en el teu dia a dia tots els tipus de violència de la piràmide...?» (ho hem mesurat amb
+     la tipografia real). En pantalles on la caixa és més estreta en calen 4.
+   - line-clamp retalla el text que sobra i hi posa «...». Només és visual: el text sencer
+     continua a la pàgina i es pot llegir clicant la frase al mur de sota.
    - min-height reserva l'espai encara que la frase sigui curta, i així les caixes no
      canvien d'alçada quan gira el carrusel. */
 .carrusel { --linies: 3; }
@@ -374,11 +375,11 @@ svg { display: block; }
   overflow-wrap: anywhere;
 }
 .diapositiva__nom { font-weight: 700; overflow-wrap: anywhere; }
-/* Pantalles més estretes: 2 targetes (tauleta) i 1 targeta (mòbil), també senceres */
+/* En pantalles més estretes: 2 targetes (tauleta) o 1 targeta (mòbil), també senceres */
 @media (max-width: 899px) { .diapositiva { flex-basis: calc((100% - var(--sep)) / 2); } }
 @media (max-width: 559px) { .diapositiva { flex-basis: 100%; } }
 
-/* --- Detall (finestra modal) --- */
+/* Detall (finestra modal) */
 .detall {
   width: min(40rem, calc(100% - 2rem));
   padding: 0;
@@ -414,7 +415,7 @@ svg { display: block; }
 .posicio { margin-inline: 0.25rem; color: var(--tinta-suau); font-variant-numeric: tabular-nums; }
 .detall__accions #tancar { margin-left: auto; }
 
-/* --- Reproductor del curt (finestra modal) --- */
+/* Reproductor del curt (finestra modal) */
 .video {
   width: min(60rem, calc(100% - 1rem));
   padding: 0;
@@ -426,14 +427,14 @@ svg { display: block; }
 .video::backdrop { background: rgb(20 15 16 / 0.75); }
 .video__cap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; }
 .video__titol { margin: 0; font-size: 1.1rem; }
-/* aspect-ratio manté la proporció 16:9 de la pantalla sigui quina sigui l'amplada */
+/* aspect-ratio manté la proporció 16:9 sigui quina sigui l'amplada */
 .video__marc { aspect-ratio: 16 / 9; background: #000; }
 .video__marc iframe { display: block; width: 100%; height: 100%; border: 0; }
 .video__peu { margin: 0; padding: 0.6rem 1rem; font-size: 0.9rem; color: var(--tinta-suau); }
-/* Pantalla baixa (tauleta/mòbil en horitzontal): el vídeo no ha de superar l'alçada visible */
+/* En pantalles baixes (tauleta o mòbil en horitzontal) el vídeo no pot passar de l'alçada visible */
 @media (max-height: 520px) { .video__marc { aspect-ratio: auto; height: calc(100dvh - 7rem); } }
 
-/* --- Ajuda --- */
+/* Ajuda */
 .ajuda { padding: clamp(1.25rem, 4vw, 2rem); background: var(--llosa); border: 1px solid var(--junta); border-radius: 2px; }
 .ajuda h2 { margin-bottom: 0.5rem; }
 .telefons {
@@ -456,11 +457,11 @@ svg { display: block; }
   text-decoration: none;
 }
 
-/* --- Peu --- */
+/* Peu */
 .peu {
-  display: flex;                      /* text i logo en una fila */
+  display: flex;                      /* el text i el logo en una fila */
   align-items: center;
-  justify-content: space-between;     /* text a l'esquerra, logo a la dreta */
+  justify-content: space-between;     /* el text a l'esquerra i el logo a la dreta */
   gap: 1rem 1.5rem;
   flex-wrap: wrap;                    /* al mòbil, si no hi caben, el logo baixa a sota */
   padding-top: 1rem;
@@ -473,7 +474,7 @@ svg { display: block; }
 .peu__titol { margin: 0 0 0.25rem; font-size: 1rem; color: var(--tinta); }
 .peu a:not(.peu__icona) { color: var(--tinta); text-decoration: underline; text-underline-offset: 0.2em; }
 .peu a:not(.peu__icona):hover { color: var(--roig); }
-/* Icona clicable: zona tàctil còmoda (mínim ~44px) sense fer l'icona gran */
+/* Una icona clicable: una zona tàctil còmoda (uns 44px) sense fer la icona gran */
 .peu__icona {
   display: inline-flex; align-items: center; justify-content: center;
   width: 2.75rem; height: 2.75rem; margin-block: -0.9rem; vertical-align: middle;
@@ -487,7 +488,7 @@ svg { display: block; }
   :root:not([data-theme="light"]) .peu__logo { filter: brightness(1.6); }
 }
 
-/* Respecta qui té activada l'opció «reduir moviment» al sistema */
+/* Respectem qui té activada l'opció «reduir moviment» al sistema */
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }

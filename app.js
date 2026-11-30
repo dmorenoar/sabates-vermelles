@@ -1,44 +1,50 @@
 "use strict";
 
-/* =====================================================================
-   app.js · Comportament de la pàgina «Sabates vermelles»
+// app.js: tot el que fa la pàgina quan algú hi interacciona.
+//
+// El fitxer va de dalt a baix, més o menys com pensa el programa:
+//   1. L'estat (què està seleccionat ara mateix)
+//   2. Els elements de la pàgina que necessitem
+//   3. Les funcions que pinten i actualitzen coses
+//   4. El que passa quan algú clica o prem una tecla
+//   5. L'arrencada
+//   6. El service worker (perquè la web funcioni com una app)
+//
+// La idea de fons és molt simple: guardem l'estat en un sol lloc i, cada cop que
+// canvia, tornem a pintar la pantalla a partir d'ell. Així no pot passar que
+// la pantalla digui una cosa i les dades una altra. React o Flutter fan el mateix,
+// però aquí ho fem a mà i en petit.
+//
+// «use strict» (la primera línia) fa que JavaScript es queixi d'errors típics,
+// com fer servir una variable que no hem declarat, en comptes de callar.
 
-   Ordre del fitxer (de dalt a baix, com el flux mental del programa):
-     1. Estat         → les dades que canvien (filtre actiu, frase oberta…)
-     2. DOM           → referències als elements que necessitem
-     3. Funcions      → pintar filtres, pintar la graella, obrir el detall
-     4. Esdeveniments → què passa quan l'usuari clica
-     5. Inici         → carregar les dades i pintar-ho tot
 
-   Idea clau: «estat → pintar». Quan canvia l'estat, tornem a pintar la vista
-   a partir d'ell. Així mai hi ha dues veritats que es contradiguin. És la
-   mateixa idea de fons de React, Jetpack Compose o Flutter, en petit.
+// ---------------------------------------------------------------------
+// 1. Estat
+// ---------------------------------------------------------------------
 
-   «use strict» (primera línia) fa que JavaScript doni error en errors
-   típics, com fer servir una variable sense declarar, en comptes de callar.
-   ===================================================================== */
-
-
-/* 1. ESTAT ------------------------------------------------------------ */
-const TOTES = "Totes";   // valor especial del filtre: «no filtris res»
+const TOTES = "Totes";   // valor especial del filtre: vol dir «no filtris res»
 
 const estat = {
-  frases: [],            // totes les frases (arriben des de dades.js)
-  etapa: TOTES,          // etapa educativa seleccionada al filtre
-  index: 0               // posició de la frase oberta dins de la llista FILTRADA
+  frases: [],            // totes les frases (arriben de dades.js)
+  etapa: TOTES,          // l'etapa triada al filtre
+  index: 0               // posició de la frase oberta dins la llista ja filtrada
 };
 
-// Angles (en graus) per torçar una mica cada sabata. Escrit a mà i no amb
-// Math.random() perquè així la pàgina es veu igual a cada visita.
+// Els graus que gira cada sabata. Els hem escrit a mà i no amb Math.random()
+// perquè així la pàgina es veu igual cada vegada que s'obre.
 const GIRS = [-5, 3, -2, 6, -4, 2, -6, 4];
 
-// La imatge de la sabata. Posar ample i alçada evita que la pàgina «salti»
-// mentre la imatge es carrega: el navegador ja reserva el forat.
+// Posem l'ample i l'alçada de la imatge perquè el navegador reservi el lloc
+// abans que carregui, i el text no salti de lloc quan arribi.
 const SABATA = { src: "sabata.webp", ample: 440, alcada: 232 };
 
 
-/* 2. DOM -------------------------------------------------------------- */
-// Drecera: $("#id") en lloc d'escriure document.querySelector(...) cada cop
+// ---------------------------------------------------------------------
+// 2. Elements de la pàgina
+// ---------------------------------------------------------------------
+
+// Una drecera: $("#id") en lloc d'escriure document.querySelector(...) cada cop.
 const $ = (selector) => document.querySelector(selector);
 
 const elFiltres = $("#filtres");
@@ -54,20 +60,19 @@ const elTema = $("#tema");
 const elCarrusel = $("#carrusel");
 
 
-/* 3. FUNCIONS --------------------------------------------------------- */
+// ---------------------------------------------------------------------
+// 3. Funcions
+// ---------------------------------------------------------------------
 
-/* --- 3.1 Lògica de dades (no toquen el DOM: fàcils de provar) --- */
+// --- Dades (aquestes no toquen la pàgina, només calculen) ---
 
-// Retorna les etapes que ha de mostrar el filtre, en l'ordre de ETAPES
-// (definit a dades.js). Les etapes OFICIALS surten SEMPRE, encara que ara
-// mateix no tinguin cap frase (el botó mostrarà un 0): així l'alumnat veu que
-// hi ha un lloc per a la seva etapa i que encara hi pot participar.
-// Per què no ordenem alfabèticament? Perquè l'ordre que volem és de menys a més
-// nivell, i l'alfabet el trencaria.
-// Si a les dades hi ha una etapa que NO és a ETAPES (una errada d'escriptura),
-// la posem al final: així es veu l'error en lloc de perdre la frase en silenci.
+// Les etapes que han de sortir al filtre, en l'ordre de ETAPES (dades.js).
+// Les oficials hi surten sempre, encara que ara no tinguin cap frase: així es
+// veu que hi ha lloc per a tothom i que encara hi poden participar.
+// Si al full hi ha una etapa que no és a la llista (per exemple, una errada en
+// escriure-la), la posem al final. Millor veure l'error que perdre la frase.
 function llistarEtapes(frases) {
-  const presents = new Set(frases.map((f) => f.etapa));          // Set: sense repetits
+  const presents = new Set(frases.map((f) => f.etapa));          // un Set no té repetits
   const desconegudes = [...presents].filter((etapa) => !ETAPES.includes(etapa));
   return [...ETAPES, ...desconegudes];
 }
@@ -82,21 +87,20 @@ function comptarEtapa(etapa) {
   return estat.frases.filter((f) => f.etapa === etapa).length;
 }
 
-/* --- 3.2 Pintar (creen i actualitzen elements del DOM) ---
+// --- Pintar la pàgina ---
+//
+// Una cosa important: sempre fem servir textContent i mai innerHTML. Les frases
+// les escriu l'alumnat, i si algú escrivís <script>... i ho enganxéssim amb
+// innerHTML, el navegador l'executaria (això es diu atac XSS). Amb textContent
+// sempre es tracta com a text normal. Tot el que ve de fora és text, mai codi.
 
-   IMPORTANT · Per què fem servir textContent i NO innerHTML?
-   Les frases les escriu l'alumnat. Si algú escrivís <script>…</script> i
-   nosaltres ho enganxéssim amb innerHTML, el navegador l'executaria
-   (atac XSS). Amb textContent, el navegador ho tracta sempre com a text
-   pla. Regla d'or: tot el que ve de fora és text, mai codi. */
-
-// Crea els botons de filtre. Només es fa UNA vegada, en carregar.
+// Crea els botons del filtre. Només es fa una vegada, quan carreguem.
 function pintarFiltres() {
   const botons = [TOTES, ...llistarEtapes(estat.frases)].map((etapa) => {
     const boto = document.createElement("button");
     boto.type = "button";
     boto.className = "filtre";
-    boto.dataset.etapa = etapa;                // guardem l'etapa a l'element: data-etapa="CFGS"
+    boto.dataset.etapa = etapa;                // queda guardat a l'element: data-etapa="CFGS"
 
     const recompte = document.createElement("span");
     recompte.className = "filtre__n";
@@ -108,17 +112,17 @@ function pintarFiltres() {
   elFiltres.replaceChildren(...botons);
 }
 
-// Actualitza quin botó apareix premut. Per què no tornem a crear els botons?
-// Perquè si els recreem, el teclat perd el focus i l'usuari ha de tornar a començar.
+// Només marca quin botó està premut. No tornem a crear els botons perquè, si ho
+// féssim, qui navega amb el teclat perdria el focus cada cop que clica.
 function marcarFiltreActiu() {
   for (const boto of elFiltres.querySelectorAll(".filtre")) {
     boto.setAttribute("aria-pressed", String(boto.dataset.etapa === estat.etapa));
   }
 }
 
-// Crea UNA casella (un <button>) a partir d'una frase.
-// Per què un <button> i no un <div>? Perquè ja és accessible amb teclat
-// (Tab, Enter, Espai) i l'entenen els lectors de pantalla, sense escriure res més.
+// Crea una casella del mur a partir d'una frase.
+// Fem servir un <button> i no un <div> perquè ja funciona amb el teclat
+// (Tab, Enter, Espai) i els lectors de pantalla l'entenen sense fer res més.
 function crearTessella(frase, posicio) {
   const boto = document.createElement("button");
   boto.type = "button";
@@ -126,7 +130,7 @@ function crearTessella(frase, posicio) {
   boto.dataset.index = posicio;
   boto.setAttribute("aria-label", `Llegeix la frase de ${frase.nom}, ${frase.etapa}`);
 
-  // La sabata: una <img>. alt="" perquè és decorativa (el botó ja té aria-label).
+  // La sabata és decorativa, per això alt="" (el botó ja té la seva etiqueta).
   const img = document.createElement("img");
   img.src = SABATA.src;
   img.alt = "";
@@ -134,8 +138,8 @@ function crearTessella(frase, posicio) {
   img.height = SABATA.alcada;
   img.decoding = "async";
   img.classList.add("sabata", "tessella__sabata");
-  if (posicio % 2 === 1) img.classList.add("girada");          // una sí, una no, mirall
-  img.style.setProperty("--gir", GIRS[posicio % GIRS.length] + "deg");   // JS → variable CSS
+  if (posicio % 2 === 1) img.classList.add("girada");          // una sí i una no, en mirall
+  img.style.setProperty("--gir", GIRS[posicio % GIRS.length] + "deg");   // JS passa el valor al CSS
 
   const nom = document.createElement("span");
   nom.className = "tessella__nom";
@@ -152,52 +156,52 @@ function crearTessella(frase, posicio) {
 function pintarGrid() {
   const llista = frasesFiltrades();
 
-  // map(crearTessella) crida crearTessella(frase, posicio) per cada element:
-  // map ja ens passa la posició com a segon argument.
+  // map ja envia la posició com a segon argument, per això crearTessella
+  // rep (frase, posicio) sense que ho haguem d'escriure.
   elGrid.replaceChildren(...llista.map(crearTessella));
 
   const n = llista.length;
   const text = `${n} ${n === 1 ? "frase" : "frases"}`;
   elRecompte.textContent = estat.etapa === TOTES ? text : `${text} · ${estat.etapa}`;
-  // Missatge propi quan l'etapa triada encara no té cap frase
+  // Si l'etapa triada encara no té cap frase, ho diem amb un missatge amable
   elBuit.textContent = estat.etapa === TOTES
     ? "Encara no hi ha frases per mostrar."
     : `Encara no hi ha frases de ${estat.etapa}. Pots ser la primera!`;
   elBuit.hidden = n > 0;
 }
 
-// Cada canvi d'estat passa per aquí: «estat → pintar».
+// Cada canvi d'estat passa per aquí.
 function actualitzar() {
   marcarFiltreActiu();
   pintarGrid();
 }
 
-/* --- 3.2b Carrusel ---
+// --- Carrusel ---
+//
+// Tres peces petites, cadascuna amb una sola feina:
+//   barrejar()         posa les frases en ordre aleatori
+//   pintarCarrusel()   crea les diapositives
+//   engegarCarrusel()  les fa avançar soles cada pocs segons
 
-   Tres peces petites, cadascuna amb una sola feina:
-     barrejar()         → ordre aleatori
-     pintarCarrusel()   → crea les diapositives
-     engegarCarrusel()  → l'avanç automàtic (setInterval) */
-
-const MS_CARRUSEL = 4500;     // temps entre diapositives (mil·lèsimes de segon)
+const MS_CARRUSEL = 4500;     // el temps entre diapositives, en mil·lèsimes de segon
 let rellotgeCarrusel = null;  // l'identificador del setInterval, per poder-lo aturar
 
-// Barreja una llista amb l'algoritme de Fisher-Yates: recorrem de darrere
-// cap endavant i canviem cada element per un altre d'una posició anterior
-// triada a l'atzar. Per què no fer .sort(() => Math.random() - 0.5)? Perquè
-// és un truc molt estès però NO barreja bé (alguns ordres surten més sovint).
-// Treballem sobre una còpia ([...llista]) per no alterar l'ordre original.
+// Barreja una llista amb l'algoritme de Fisher-Yates: anem de darrere cap
+// endavant i canviem cada element per un altre d'una posició anterior triada a
+// l'atzar. El truc típic .sort(() => Math.random() - 0.5) no barreja bé (alguns
+// ordres surten més que d'altres), i per això no el fem servir.
+// Treballem amb una còpia perquè no volem alterar la llista original.
 function barrejar(llista) {
   const copia = [...llista];
   for (let i = copia.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));   // enter de 0 a i, tots dos inclosos
+    const j = Math.floor(Math.random() * (i + 1));   // un enter de 0 a i, tots dos inclosos
     [copia[i], copia[j]] = [copia[j], copia[i]];     // intercanvi sense variable temporal
   }
   return copia;
 }
 
 function crearDiapositiva(frase) {
-  const targeta = document.createElement("figure");   // <figure>: bloc amb contingut autònom
+  const targeta = document.createElement("figure");   // <figure>: un bloc amb contingut propi
   targeta.className = "diapositiva";
 
   const img = document.createElement("img");
@@ -211,7 +215,7 @@ function crearDiapositiva(frase) {
   etapa.className = "diapositiva__etapa";
   etapa.textContent = frase.etapa;
 
-  // <blockquote> és l'element semàntic per a una cita. textContent, no innerHTML (XSS)
+  // <blockquote> és l'element pensat per a les cites. I textContent, no innerHTML.
   const cita = document.createElement("blockquote");
   cita.className = "diapositiva__frase";
   cita.textContent = frase.frase;
@@ -224,36 +228,35 @@ function crearDiapositiva(frase) {
   return targeta;
 }
 
-// El carrusel mostra TOTES les frases (no depèn del filtre) en ordre aleatori
+// El carrusel ensenya totes les frases, tant se val quin filtre hi hagi, i en ordre aleatori.
 function pintarCarrusel() {
   elCarrusel.replaceChildren(...barrejar(estat.frases).map(crearDiapositiva));
 }
 
-// Avança una diapositiva. Quan arribem al final, tornem al principi
-// AMB UNA BARREJA NOVA: així l'ordre no es repeteix mai igual. I com que
-// barregem estat.frases (el total), si l'alumnat afegeix frases noves al Sheet
-// entren soles al carrusel, sense tocar res.
+// Passa a la diapositiva següent. Quan arriba al final, torna a començar amb
+// una barreja nova, així l'ordre no es repeteix igual. Com que barregem
+// estat.frases, les frases noves del full entren soles al carrusel.
 function avancarCarrusel() {
   const primera = elCarrusel.firstElementChild;
   if (!primera) return;
   const maxim = elCarrusel.scrollWidth - elCarrusel.clientWidth;   // fins on es pot desplaçar
-  if (maxim <= 0) return;                                           // tot hi cap: no cal moure res
+  if (maxim <= 0) return;                                           // si tot hi cap, no cal moure res
   const buit = parseFloat(getComputedStyle(elCarrusel).columnGap) || 0;
   const pas = primera.getBoundingClientRect().width + buit;         // el que ocupa una diapositiva
-  const alFinal = elCarrusel.scrollLeft >= maxim - 4;               // -4: marge per als decimals
+  const alFinal = elCarrusel.scrollLeft >= maxim - 4;               // el -4 és un marge pels decimals
   if (alFinal) {
-    pintarCarrusel();                // nova barreja de totes les frases
-    elCarrusel.scrollLeft = 0;       // tornem a l'inici de cop (sense animació)
+    pintarCarrusel();                // barreja nova
+    elCarrusel.scrollLeft = 0;       // tornem a l'inici d'un cop, sense animació
     return;
   }
   elCarrusel.scrollTo({ left: elCarrusel.scrollLeft + pas, behavior: "smooth" });
 }
 
 function engegarCarrusel() {
-  // Respectem «reduir moviment»: qui ho té activat no veu res movent-se sol
-  // (ho pot recórrer amb el dit o el teclat).
+  // Si algú té activat «reduir moviment» al sistema, no movem res sol.
+  // El pot recórrer igualment amb el dit o el teclat.
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  aturarCarrusel();                                  // evita tenir dos rellotges alhora
+  aturarCarrusel();                                  // així no hi ha mai dos rellotges alhora
   rellotgeCarrusel = setInterval(avancarCarrusel, MS_CARRUSEL);
 }
 
@@ -262,7 +265,7 @@ function aturarCarrusel() {
   rellotgeCarrusel = null;
 }
 
-/* --- 3.3 Finestra de detall --- */
+// --- Finestra de detall (la frase oberta) ---
 
 function mostrarDetall() {
   const llista = frasesFiltrades();
@@ -281,15 +284,15 @@ function mostrarDetall() {
 function obrirDetall(index) {
   estat.index = index;
   mostrarDetall();
-  // showModal() és del <dialog> natiu: bloqueja la resta de la pàgina,
-  // atrapa el focus a dins i tanca amb Esc. I en tancar, el focus torna
-  // a la casella que l'havia obert.
+  // showModal() és del <dialog> natiu del navegador: bloqueja la resta de la
+  // pàgina, deixa el focus a dins i es tanca amb Esc. En tancar-se, el focus
+  // torna a la casella que l'havia obert. Tot això ja ve de sèrie.
   elDetall.showModal();
 }
 
-// pas = -1 (anterior) o +1 (següent). L'operador % fa la navegació circular:
-// després de l'última frase tornem a la primera. El «+ total» evita
-// resultats negatius quan retrocedim des de la posició 0.
+// pas val -1 (anterior) o +1 (següent). L'operador % fa que sigui circular:
+// després de l'última frase tornem a la primera. Sumem «total» abans del % per
+// evitar números negatius quan retrocedim des de la posició 0.
 function moureDetall(pas) {
   const total = frasesFiltrades().length;
   if (total < 2) return;
@@ -297,7 +300,7 @@ function moureDetall(pas) {
   mostrarDetall();
 }
 
-/* --- 3.4 Configuració (enllaços) --- */
+// --- Enllaços (curt i formulari) ---
 
 function configurarEnllac(element, url) {
   if (url) {
@@ -309,10 +312,10 @@ function configurarEnllac(element, url) {
   }
 }
 
-// Converteix l'enllaç «normal» del vídeo en l'enllaç per INCRUSTAR-lo (embed).
+// Converteix l'enllaç normal del vídeo en el que cal per incrustar-lo.
 // Cada plataforma té el seu: Drive acaba en /preview i YouTube fa servir /embed/.
-// Si l'enllaç no és de cap de les dues, retornem null i el botó farà el
-// comportament de sempre (obrir l'enllaç en una pestanya nova).
+// Si l'enllaç no és de cap de les dues, retorna null i el botó fa el de sempre:
+// obrir l'enllaç en una pestanya nova.
 function urlIncrustada(url) {
   const drive = url.match(/drive\.google\.com\/file\/d\/([\w-]+)/);
   if (drive) return `https://drive.google.com/file/d/${drive[1]}/preview`;
@@ -329,79 +332,78 @@ function aplicarConfiguracio() {
   $("#video-extern").href = CONFIG.urlCurt || "#";
 }
 
-/* --- 3.4b Refresc automàtic de les dades ---
-
-   La web carrega les frases en obrir-se. Però algú pot tenir la pàgina oberta
-   hores (o dies, en una pantalla del centre) i, mentrestant, aprovar frases
-   noves al Sheet. Per això, cada CONFIG.minutsRefresc minuts tornem a llegir el
-   full i, SI HA CANVIAT, repintem. Idea: setInterval + «comparar abans de pintar». */
+// --- Refresc automàtic ---
+//
+// La web carrega les frases quan s'obre, però algú pot tenir-la oberta hores
+// (o dies, si és en una pantalla del centre) mentre al full s'aproven frases
+// noves. Per això, cada CONFIG.minutsRefresc minuts tornem a llegir el full i,
+// només si hi ha canvis, repintem.
 
 async function refrescarDades() {
-  // No toquem res mentre algú llegeix una frase (la finestra de detall oberta)
+  // Si algú està llegint una frase, no li toquem res
   if (elDetall.open) return;
   try {
     const dades = await obtenirFrases();
     const noves = dades.filter((f) => f.nom && f.etapa && f.frase);
 
-    // Comparem les dues llistes com a text (JSON). Si són iguals no repintem:
-    // així la pàgina no «parpelleja» ni es perd la posició del carrusel cada hora.
+    // Comparem les dues llistes com a text. Si són iguals no repintem, perquè
+    // la pàgina no parpellegi ni es perdi la posició del carrusel.
     if (JSON.stringify(noves) === JSON.stringify(estat.frases)) return;
 
     estat.frases = noves;
-    // Si el filtre triat ja no existeix, tornem a «Totes» perquè no quedi buit
-    // (només si l'etapa ja no existeix als botons: les oficials sempre hi són, encara que valguin 0)
+    // Si l'etapa triada ja no existeix als botons, tornem a «Totes» perquè no
+    // quedi res buit. Les etapes oficials sempre hi són, encara que valguin 0.
     if (estat.etapa !== TOTES && !llistarEtapes(noves).includes(estat.etapa)) estat.etapa = TOTES;
 
     pintarFiltres();
     actualitzar();
     pintarCarrusel();
   } catch (error) {
-    // Si falla (sense xarxa…) no fem res: la pàgina continua amb el que ja mostra
+    // Si falla (per exemple, sense xarxa) no fem res: la pàgina segueix amb el que ja té
     console.warn("No s'ha pogut refrescar el mur:", error);
   }
 }
 
 function programarRefresc() {
   const minuts = Number(CONFIG.minutsRefresc) || 0;
-  if (minuts > 0) setInterval(refrescarDades, minuts * 60 * 1000);   // minuts → mil·lèsimes de segon
+  if (minuts > 0) setInterval(refrescarDades, minuts * 60 * 1000);   // de minuts a mil·lèsimes de segon
 }
 
-/* --- 3.5 Tema clar / fosc ---
+// --- Tema clar i fosc ---
+//
+// Funciona en tres capes:
+//   1. Per defecte, estils.css segueix el tema del sistema (prefers-color-scheme).
+//   2. Si algú prem el botó del sol o la lluna, posem data-theme="light" o "dark"
+//      a <html>, i el CSS ho fa passar per davant del sistema.
+//   3. Guardem l'elecció a localStorage per a la visita següent.
+//
+// Només canviem un atribut perquè tots els colors són variables CSS: en canviar
+// l'atribut canvien les variables i tota la pàgina es repinta sola. Cap línia de
+// JavaScript toca cap color.
 
-   Com funciona (tres capes, de la més bàsica a la més personal):
-   1) Per defecte, estils.css segueix el tema del sistema operatiu
-      (prefers-color-scheme).
-   2) Si l'usuari prem el botó del sol / la lluna, posem data-theme="light|dark" a
-      l'element <html>. El CSS ho detecta i guanya sobre el sistema.
-   3) Recordem l'elecció a localStorage per a la propera visita.
+const CLAU_TEMA = "tema-sabates";   // és la mateixa clau que fa servir el script petit de l'index.html
 
-   Per què només canviem UN atribut? Perquè tots els colors són variables
-   CSS (tokens): en canviar l'atribut, canvien les variables i la pàgina
-   sencera es repinta sola. Cap línia de JS toca cap color. */
-
-const CLAU_TEMA = "tema-sabates";   // la mateixa clau que fa servir el petit script de l'index.html
-
-// Quin tema s'està veient ARA?
+// Quin tema es veu ara mateix?
 function temaActual() {
   const triat = document.documentElement.dataset.theme;     // "light", "dark" o undefined
   if (triat === "light" || triat === "dark") return triat;
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-// Actualitza el botó únic de tema. Guardem el tema ACTUAL a data-actual i el CSS
-// decideix quina icona es veu (sol o lluna). A més, canviem l'etiqueta per als
-// lectors de pantalla: una icona sola no diu res si no té text alternatiu.
+// Posa al dia el botó. Guardem el tema actual a data-actual i el CSS decideix quina
+// icona es veu (sol o lluna). També canviem l'etiqueta pels lectors de pantalla,
+// perquè una icona sola no diu res.
 function marcarTema() {
   const actual = temaActual();
   elTema.dataset.actual = actual;
   elTema.setAttribute("aria-label", actual === "dark" ? "Canvia al tema clar" : "Canvia al tema fosc");
-  elTema.title = elTema.getAttribute("aria-label");   // tooltip per a qui fa servir ratolí
+  elTema.title = elTema.getAttribute("aria-label");   // el text que surt en passar-hi el ratolí
 }
 
 function triarTema(tema) {
   document.documentElement.dataset.theme = tema;
-  // try/catch: localStorage pot estar bloquejat (mode privat, privacitat…).
-  // Si falla, el tema canvia igualment; només que no el recordarem.
+  // El try/catch és perquè localStorage pot estar bloquejat (mode privat, per
+  // exemple). Si falla, el tema canvia igualment, només que no el recordarem.
   try {
     localStorage.setItem(CLAU_TEMA, tema);
   } catch (error) {
@@ -411,12 +413,14 @@ function triarTema(tema) {
 }
 
 
-/* 4. ESDEVENIMENTS ---------------------------------------------------- */
+// ---------------------------------------------------------------------
+// 4. Què passa quan algú clica
+// ---------------------------------------------------------------------
 
-/* DELEGACIÓ D'ESDEVENIMENTS: en lloc de posar un listener a cada botó
-   (20, 200 o 2000 caselles…), en posem UN al contenidor i preguntem
-   «quin element s'ha clicat?» amb closest(). Menys codi, menys memòria, i
-   funciona també amb els elements que creem després. */
+// Fem delegació d'esdeveniments: en lloc de posar un listener a cada botó
+// (poden ser 20, 200 o 2000), en posem un sol al contenidor i mirem quin
+// element s'ha clicat amb closest(). Així hi ha menys codi i també funciona
+// amb els elements que es creen més tard.
 elFiltres.addEventListener("click", (event) => {
   const boto = event.target.closest(".filtre");
   if (!boto) return;                    // el clic ha caigut en un espai buit
@@ -427,81 +431,83 @@ elFiltres.addEventListener("click", (event) => {
 elGrid.addEventListener("click", (event) => {
   const tessella = event.target.closest(".tessella");
   if (!tessella) return;
-  obrirDetall(Number(tessella.dataset.index));   // dataset sempre és text: el convertim a número
+  obrirDetall(Number(tessella.dataset.index));   // dataset sempre és text, per això el passem a número
 });
 
 elAnterior.addEventListener("click", () => moureDetall(-1));
 elSeguent.addEventListener("click", () => moureDetall(1));
 $("#tancar").addEventListener("click", () => elDetall.close());
 
-// Reproductor del curt en una finestra modal.
-// «Millora progressiva»: el botó continua sent un enllaç normal (href). Si el
-// JavaScript falla o l'enllaç no es pot incrustar, s'obre en una pestanya nova.
-// Si tot va bé, interceptem el clic (preventDefault) i el mostrem aquí mateix.
+// El curt s'obre en una finestra dins la mateixa pàgina.
+// El botó continua sent un enllaç normal. Així, si el JavaScript falla o
+// l'enllaç no es pot incrustar, s'obre en una pestanya nova com sempre. Si tot
+// va bé, aturem aquesta navegació (preventDefault) i el mostrem aquí.
 $("#enllac-curt").addEventListener("click", (event) => {
   const embed = CONFIG.urlCurt && urlIncrustada(CONFIG.urlCurt);
-  if (!embed) return;                  // sense embed: deixem que l'enllaç faci la seva feina
+  if (!embed) return;                  // no es pot incrustar: deixem que l'enllaç faci la seva
   event.preventDefault();              // aturem la navegació a una altra pàgina
-  elVideoIframe.src = embed;           // el vídeo es carrega NOMÉS ara
+  elVideoIframe.src = embed;           // el vídeo no es carrega fins ara
   elVideo.showModal();
 });
 
-// En tancar (botó, tecla Esc o clic al fons) buidem l'iframe: si no, el vídeo
-// seguiria sonant amagat. «close» salta sempre, tanqui com tanqui.
+// En tancar (amb el botó, amb Esc o clicant al fons) buidem l'iframe. Si no ho
+// féssim, el vídeo seguiria sonant amagat. L'esdeveniment «close» salta
+// sempre, tanqui com tanqui.
 elVideo.addEventListener("close", () => { elVideoIframe.src = "about:blank"; });
 $("#tancar-video").addEventListener("click", () => elVideo.close());
 elVideo.addEventListener("click", (event) => {
   if (event.target === elVideo) elVideo.close();
 });
 
-// Interruptor de tema: UN sol botó que alterna entre clar i fosc.
-// Ja no cal delegació d'esdeveniments: només hi ha un element.
+// Botó del tema: només n'hi ha un, que va alternant entre clar i fosc.
 elTema.addEventListener("click", () => {
   triarTema(temaActual() === "dark" ? "light" : "dark");
 });
 
-// Si el tema canvia per un altre camí (l'usuari canvia el del sistema o el
-// del propi visor), el botó es manté sincronitzat. MutationObserver avisa
-// quan canvia un atribut d'un element: aquí, data-theme de <html>.
+// Si el tema canvia per un altre camí (algú canvia el del sistema, per exemple),
+// el botó s'ha de mantenir al dia. MutationObserver avisa quan canvia un
+// atribut d'un element; aquí, el data-theme de <html>.
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", marcarTema);
 new MutationObserver(marcarTema).observe(document.documentElement, {
   attributes: true,
   attributeFilter: ["data-theme"]
 });
 
-// Pausa del carrusel mentre l'usuari el mira (ratolí a sobre) o l'enfoca
-// amb el teclat: res més molest que una frase que fuig mentre la llegeixes.
+// El carrusel s'atura mentre algú el mira (amb el ratolí a sobre o amb el focus
+// del teclat). No hi ha res més molest que una frase que se't escapa mentre la llegeixes.
 elCarrusel.addEventListener("pointerenter", aturarCarrusel);
 elCarrusel.addEventListener("pointerleave", engegarCarrusel);
 elCarrusel.addEventListener("focusin", aturarCarrusel);
 elCarrusel.addEventListener("focusout", engegarCarrusel);
 
-// Clicar al fons fosc tanca la finestra. Quan es clica el fons, el
-// «target» és el propi <dialog> (el contingut ocupa tot l'interior).
+// Clicar al fons fosc tanca la finestra. Quan es clica el fons, l'element clicat és
+// el <dialog> mateix, perquè el contingut ocupa tot l'interior.
 elDetall.addEventListener("click", (event) => {
   if (event.target === elDetall) elDetall.close();
 });
 
-// Fletxes del teclat per passar de frase en frase
+// Les fletxes del teclat passen de frase en frase
 elDetall.addEventListener("keydown", (event) => {
   if (event.key === "ArrowLeft") moureDetall(-1);
   if (event.key === "ArrowRight") moureDetall(1);
 });
 
 
-/* 5. INICI ------------------------------------------------------------ */
+// ---------------------------------------------------------------------
+// 5. Arrencada
+// ---------------------------------------------------------------------
 
-// async/await: «espera» que arribin les dades sense bloquejar la pàgina.
-// try/catch: si obtenirFrases() falla (xarxa, full mal publicat…), mostrem
-// un missatge amable en lloc de deixar la pàgina en blanc.
+// Fem servir async/await perquè llegir les dades tarda i no volem bloquejar la
+// pàgina mentre esperem. El try/catch és per si falla (xarxa, full mal
+// publicat...): és millor mostrar un missatge que deixar la pàgina en blanc.
 async function iniciar() {
   aplicarConfiguracio();
-  programarRefresc();            // el rellotge del refresc corre encara que la primera càrrega falli
-  marcarTema();                  // el selector ha de funcionar encara que les dades fallin
+  programarRefresc();            // el refresc corre encara que la primera càrrega falli
+  marcarTema();                  // el botó del tema ha de funcionar encara que no hi hagi dades
 
   try {
     const dades = await obtenirFrases();
-    // Validem: ens quedem només amb les entrades completes. Mai fiar-se
+    // Ens quedem només amb les entrades completes. No ens podem refiar
     // d'unes dades que no hem escrit nosaltres.
     estat.frases = dades.filter((f) => f.nom && f.etapa && f.frase);
   } catch (error) {
@@ -520,13 +526,16 @@ async function iniciar() {
 iniciar();
 
 
-/* 6. PWA · SERVICE WORKER ---------------------------------------------
-   Registrar el service worker (sw.js) és el que fa que el navegador ofereixi
-   «Instal·la l'aplicació» i que la web s'obri encara que no hi hagi xarxa.
-   Condicions: servir-la per HTTPS (o localhost) i que el navegador ho suporti.
-   Amb file:// (doble clic) no funciona, i per això ho comprovem abans. */
+// ---------------------------------------------------------------------
+// 6. Service worker (la web com a app)
+// ---------------------------------------------------------------------
+
+// Registrar sw.js és el que fa que el navegador ofereixi «Instal·la l'aplicació»
+// i que la web s'obri encara que no hi hagi connexió. Només funciona amb HTTPS
+// (o localhost); obrint index.html amb doble clic (file://) no, i per això ho
+// comprovem abans.
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-  // Esperem a «load» perquè registrar el SW no ha de competir amb la càrrega de la pàgina
+  // Esperem l'esdeveniment «load» perquè registrar-lo no competeixi amb la càrrega de la pàgina
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("sw.js").catch((error) => {
       console.warn("No s'ha pogut registrar el service worker:", error);
