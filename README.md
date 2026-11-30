@@ -36,9 +36,9 @@ El projecte s'inspira en *Zapatos Rojos*, l'obra de l'artista Elina Chauvet. Ten
 
 La il·lustració de la sabata s'ha fet amb eines d'IA generativa. El logotip és de l'Institut Tecnològic de Barcelona.
 
-## Com està fet
+## Per a qui vulgui adaptar-lo
 
-Només hi ha HTML, CSS i JavaScript, sense llibreries ni res per compilar. Per provar-lo a casa n'hi ha prou amb servir la carpeta amb qualsevol servidor estàtic. Obrint `index.html` amb doble clic gairebé tot funciona, però el service worker (el que permet instal·lar-lo) només va amb HTTPS o localhost.
+El projecte és obert i està fet amb HTML, CSS i JavaScript, sense dependències ni res per compilar. L'adreça del curt, la del formulari i la del full de càlcul es configuren en un sol lloc: l'objecte `CONFIG`, a `dades.js`. Per veure'l en local, n'hi ha prou amb obrir `index.html`. Només el service worker (el que permet instal·lar-lo com una app) necessita HTTPS o localhost.
 
 Cada fitxer fa una sola feina:
 
@@ -49,9 +49,7 @@ Cada fitxer fa una sola feina:
 - `sw.js` i `manifest.webmanifest` són la PWA.
 - `qr-formulari.svg` és el codi QR del formulari.
 
-Les frases viuen en un full de càlcul de Google. Les respostes del formulari hi arriben, i quan una s'aprova passa a una segona pestanya, que només té el nom, l'etapa i la frase. Aquesta pestanya es publica com a CSV i és el que llegeix la web.
-
-L'adreça d'aquest CSV, la del formulari i la del curt es canvien en un sol lloc: l'objecte `CONFIG` de `dades.js`. Si canvia l'adreça del formulari, també s'ha de tornar a generar `qr-formulari.svg`.
+Les frases viuen en un full de càlcul de Google. Les respostes del formulari hi arriben, i quan una s'aprova passa a una segona pestanya, que només té el nom, l'etapa i la frase. Aquesta pestanya es publica com a CSV i és el que llegeix la web. Si canvia l'adreça del formulari, també s'ha de tornar a generar `qr-formulari.svg`.
 
 ---
 
